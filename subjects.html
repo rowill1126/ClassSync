@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Subjects – ClassSync</title>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700&display=swap');
+    * {
+      box-sizing: border-box;
+      font-family: 'Merriweather', serif;
+    }
+    body {
+      background: #f9f9f7;
+      margin: 0;
+      padding: 30px 20px;
+      color: #4a4a3c;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    h1 {
+      font-size: 28px;
+      color: #556b2f;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    #backBtn {
+      background: linear-gradient(90deg, #8b7d52, #556b2f);
+      border: none;
+      border-radius: 12px;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 15px;
+      font-weight: 700;
+      font-size: 14px;
+      padding: 8px 16px;
+      transition: background 0.3s ease;
+      align-self: flex-start;
+    }
+    #backBtn:hover {
+      background: linear-gradient(90deg, #556b2f, #8b7d52);
+      box-shadow: 0 0 10px rgba(85, 107, 47, 0.5);
+    }
+    #searchContainer {
+      width: 100%;
+      max-width: 500px;
+      margin-bottom: 20px;
+    }
+    #searchInput {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #ccc;
+      border-radius: 10px;
+      font-size: 16px;
+      font-family: 'Merriweather', serif;
+    }
+    #addSubjectContainer {
+      margin-bottom: 25px;
+      display: flex;
+      gap: 10px;
+      width: 100%;
+      max-width: 500px;
+    }
+    input[type="text"] {
+      padding: 12px;
+      border: 1px solid #ccc;
+      border-radius: 10px;
+      font-size: 16px;
+      flex: 1;
+      font-family: 'Merriweather', serif;
+    }
+    button, #addSubjectBtn {
+      padding: 12px 20px;
+      background: linear-gradient(90deg, #8b7d52, #556b2f);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background 0.3s ease, box-shadow 0.3s ease;
+    }
+    button:hover, #addSubjectBtn:hover {
+      background: linear-gradient(90deg, #556b2f, #8b7d52);
+      box-shadow: 0 0 10px rgba(85, 107, 47, 0.5);
+    }
+    ul {
+      list-style: none;
+      padding: 0;
+      width: 100%;
+      max-width: 500px;
+    }
+    li {
+      background: #f0f0eb;
+      margin-bottom: 12px;
+      padding: 14px 20px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 16px;
+      transition: transform 0.2s ease;
+      cursor: pointer;
+    }
+    li:hover {
+      transform: translateX(5px);
+    }
+    .renameBtn {
+      background: #8b7d52;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .renameBtn:hover {
+      background: #556b2f;
+    }
+    mark {
+      background-color: #f7dc6f;
+      padding: 0 2px;
+      border-radius: 3px;
+      color: #5a4a00;
+    }
+    #toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #556b2f;
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: 10px;
+      display: none;
+      font-size: 14px;
+      z-index: 999;
+    }
+    #toast.show {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <button id="backBtn"><i data-lucide="arrow-left"></i> Back </button>
+  <h1><i data-lucide="book"></i> Subjects</h1>
+
+  <div id="searchContainer">
+    <input type="text" id="searchInput" placeholder="Search subjects..." />
+  </div>
+
+  <div id="addSubjectContainer" style="display: none;">
+    <input type="text" id="newSubjectInput" placeholder="Enter new subject" />
+    <button id="addSubjectBtn"><i data-lucide="plus"></i> Add Subject</button>
+  </div>
+
+  <ul id="subjectList">Loading subjects...</ul>
+
+  <div id="toast"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getDatabase, ref, get, set, push, update } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+    import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+
+    const app = initializeApp({
+      apiKey: "AIzaSyA_DJM539LWfHbcluPAFURKrFNrT2bEWkc",
+      authDomain: "classsync-67e21.firebaseapp.com",
+      databaseURL: "https://classsync-67e21-default-rtdb.firebaseio.com",
+      projectId: "classsync-67e21",
+      storageBucket: "classsync-67e21.appspot.com",
+      messagingSenderId: "262964804216",
+      appId: "1:262964804216:web:57ab546e75c4d111188b8d"
+    });
+
+    const db = getDatabase(app);
+    const auth = getAuth(app);
+
+    const subjectList = document.getElementById("subjectList");
+    const backBtn = document.getElementById("backBtn");
+    const addSubjectContainer = document.getElementById("addSubjectContainer");
+    const newSubjectInput = document.getElementById("newSubjectInput");
+    const addSubjectBtn = document.getElementById("addSubjectBtn");
+    const toast = document.getElementById("toast");
+    const searchInput = document.getElementById("searchInput");
+
+    let isTeacher = false;
+    let allSubjects = [];
+
+    const showToast = (msg, duration = 3000) => {
+      toast.textContent = msg;
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), duration);
+    };
+
+    backBtn.addEventListener("click", () => {
+      window.location.href = isTeacher ? "teacher-dashboard.html" : "student-dashboard.html";
+    });
+
+    onAuthStateChanged(auth, async user => {
+      if (!user) {
+        setTimeout(() => {
+          if (!auth.currentUser) {
+            showToast("Please log in first.");
+            window.location.href = "index.html";
+          }
+        }, 1000);
+        return;
+      }
+      try {
+        await checkRoleAndSetup(user.uid);
+      } catch (err) {
+        console.error(err);
+        showToast("Failed to load user data.");
+      }
+    });
+
+    async function checkRoleAndSetup(uid) {
+      const snap = await get(ref(db, "users/" + uid));
+      if (!snap.exists()) return;
+
+      isTeacher = snap.val().role === "teacher";
+      addSubjectContainer.style.display = isTeacher ? "flex" : "none";
+      await loadSubjects();
+    }
+
+    async function loadSubjects() {
+      const subjectSnap = await get(ref(db, "subjects"));
+      const noteSnap = await get(ref(db, "notes"));
+
+      const subjectsSet = new Set();
+
+      if (subjectSnap.exists()) {
+        for (const key in subjectSnap.val()) {
+          subjectsSet.add(subjectSnap.val()[key]);
+        }
+      }
+
+      if (noteSnap.exists()) {
+        for (const key in noteSnap.val()) {
+          const note = noteSnap.val()[key];
+          if (note.subject) subjectsSet.add(note.subject);
+        }
+      }
+
+      allSubjects = Array.from(subjectsSet).sort((a, b) => a.localeCompare(b));
+      renderSubjects(allSubjects);
+    }
+
+    function escapeRegExp(string) {
+      return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    function highlightMatch(text, query) {
+      if (!query) return text;
+      const regex = new RegExp(`(${escapeRegExp(query)})`, 'gi');
+      return text.replace(regex, '<mark>$1</mark>');
+    }
+
+    function renderSubjects(subjects) {
+      const query = searchInput.value.trim();
+      subjectList.innerHTML = "";
+
+      if (!subjects.length) {
+        subjectList.textContent = "No subjects found.";
+        return;
+      }
+
+      subjects.forEach(subject => {
+        if (query && !subject.toLowerCase().includes(query.toLowerCase())) return;
+
+        const li = document.createElement("li");
+
+        const textSpan = document.createElement("span");
+        textSpan.innerHTML = highlightMatch(subject, query);
+        textSpan.style.flex = "1";
+        textSpan.addEventListener("click", () => {
+          if (!li.querySelector(".renameInput")) {
+            window.location.href = `lessons.html?subject=${encodeURIComponent(subject)}`;
+          }
+        });
+
+        li.appendChild(textSpan);
+
+        if (isTeacher) {
+          const renameBtn = document.createElement("button");
+          renameBtn.textContent = "Rename";
+          renameBtn.classList.add("renameBtn");
+
+          renameBtn.addEventListener("click", async (e) => {
+            e.stopPropagation();
+            if (li.querySelector(".renameInput")) return;
+
+            const input = document.createElement("input");
+            input.type = "text";
+            input.value = subject;
+            input.className = "renameInput";
+            input.style.flex = "1";
+            input.style.marginRight = "10px";
+            input.style.padding = "8px";
+            input.style.borderRadius = "6px";
+            input.style.border = "1px solid #ccc";
+
+            li.insertBefore(input, textSpan);
+            li.removeChild(textSpan);
+            renameBtn.textContent = "Save";
+            input.focus();
+
+            renameBtn.onclick = async () => {
+              const newName = input.value.trim();
+              if (!newName || newName === subject) return;
+
+              // Check if subject already exists
+              const exists = allSubjects.some(s => s.toLowerCase() === newName.toLowerCase());
+              if (exists) {
+                showToast("Subject already exists.");
+                return;
+              }
+
+              // Update in "subjects"
+              const subjSnap = await get(ref(db, "subjects"));
+              if (subjSnap.exists()) {
+                for (const key in subjSnap.val()) {
+                  if (subjSnap.val()[key] === subject) {
+                    await set(ref(db, `subjects/${key}`), newName);
+                  }
+                }
+              }
+
+              // Update in "notes"
+              const noteSnap = await get(ref(db, "notes"));
+              if (noteSnap.exists()) {
+                const updates = {};
+                for (const key in noteSnap.val()) {
+                  const note = noteSnap.val()[key];
+                  if (note.subject === subject) {
+                    updates[`notes/${key}/subject`] = newName;
+                  }
+                }
+                await update(ref(db), updates);
+              }
+
+              showToast("Subject renamed.");
+              await loadSubjects();
+            };
+          });
+
+          li.appendChild(renameBtn);
+        }
+
+        subjectList.appendChild(li);
+      });
+    }
+
+    addSubjectBtn.addEventListener("click", async () => {
+      const newSubject = newSubjectInput.value.trim();
+      if (!newSubject) {
+        showToast("Please enter a subject name.");
+        return;
+      }
+      if (allSubjects.includes(newSubject)) {
+        showToast("Subject already exists.");
+        return;
+      }
+
+      await set(push(ref(db, "subjects")), newSubject);
+      showToast("Subject added.");
+      newSubjectInput.value = "";
+      await loadSubjects();
+    });
+
+    searchInput.addEventListener("input", () => {
+      renderSubjects(allSubjects);
+    });
+
+    lucide.createIcons();
+  </script>
+</body>
+</html>

@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <title>ClassSync – Teacher Dashboard</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700&display=swap');
+
+    * {
+      box-sizing: border-box;
+      font-family: 'Merriweather', serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: #f9f9f7;
+      color: #3a4a30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      min-height: 100vh;
+      padding: 40px 20px;
+    }
+
+    h2 {
+      font-size: 16px;
+      color: #556b2f;
+      margin-bottom: 30px;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+    }
+
+    .dashboard-container {
+      background: #fff;
+      border: 3px solid #8b7d52;
+      border-radius: 15px;
+      padding: 30px 35px;
+      max-width: 500px;
+      width: 100%;
+      box-shadow: 0 0 15px rgba(139, 125, 82, 0.3);
+      text-align: center;
+    }
+
+    p {
+      font-size: 15px;
+      margin: 10px 0 25px;
+    }
+
+    .nav-links a {
+      display: block;
+      margin: 10px auto;
+      text-decoration: none;
+      color: #fff;
+      background: linear-gradient(90deg, #8b7d52, #556b2f);
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: bold;
+      transition: background 0.3s ease;
+      max-width: 250px;
+    }
+
+    .nav-links a:hover {
+      background: linear-gradient(90deg, #556b2f, #8b7d52);
+      box-shadow: 0 0 10px rgba(85, 107, 47, 0.5);
+    }
+
+    .logout-link {
+      color: #8b7d52;
+      background: none;
+      border: none;
+      font-size: 15px;
+      margin-top: 25px;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    .logout-link:hover {
+      color: #556b2f;
+    }
+
+    .logo {
+      max-width: 120px;
+      margin-bottom: 10px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="dashboard-container">
+    <h3 id="welcome-msg">Welcome!</h3>
+    <img src="ClassSync logo.png" alt="ClassSync Logo" class="logo" />
+    <h2>Where Learning Meets Connection</h2>
+    <div class="nav-links">
+      <a href="add-note.html">➕ Add Note</a>
+      <a href="subjects.html">📄 Notes</a>
+      <a href="profile.html">👤 My Profile</a>
+    </div>
+
+    <button class="logout-link" id="logout-btn">Log Out</button>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.3.0/firebase-app.js";
+    import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.3.0/firebase-auth.js";
+    import { getDatabase, ref, get } from "https://www.gstatic.com/firebasejs/10.3.0/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyA_DJM539LWfHbcluPAFURKrFNrT2bEWkc",
+      authDomain: "classsync-67e21.firebaseapp.com",
+      databaseURL: "https://classsync-67e21-default-rtdb.firebaseio.com",
+      projectId: "classsync-67e21",
+      storageBucket: "classsync-67e21.appspot.com",
+      messagingSenderId: "262964804216",
+      appId: "1:262964804216:web:57ab546e75c4d111188b8d"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getDatabase(app);
+
+    const welcomeMsg = document.getElementById("welcome-msg");
+
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        const userRef = ref(db, "users/" + user.uid);
+        const snapshot = await get(userRef);
+        if (snapshot.exists()) {
+          const userData = snapshot.val();
+
+          // Check role
+          if (userData.role !== "teacher") {
+            if (userData.role === "student") {
+              window.location.href = "student-dashboard.html";
+            } else {
+              window.location.href = "index.html"; // unknown role
+            }
+            return;
+          }
+
+          welcomeMsg.textContent = `Welcome, ${userData.name}!`;
+        } else {
+          window.location.href = "index.html"; // no user data found
+        }
+      } else {
+        window.location.href = "index.html"; // not logged in
+      }
+    });
+
+    document.getElementById("logout-btn").addEventListener("click", (e) => {
+      e.preventDefault();
+      signOut(auth).then(() => {
+        window.location.href = "index.html";
+      });
+    });
+  </script>
+</body>
+
+</html>

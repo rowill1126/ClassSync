@@ -1,0 +1,212 @@
+<!-- Full working User Management with edit, delete, and search -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>User Management</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700&display=swap');
+    * { box-sizing: border-box; font-family: 'Merriweather', serif; }
+    body {
+      background: #f9f9f7;
+      color: #3a4a30;
+      margin: 0;
+      padding: 30px 20px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      background: linear-gradient(90deg, #8b7d52, #556b2f);
+      color: white;
+      padding: 16px 24px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+    }
+    #backBtn {
+      background: none;
+      border: none;
+      color: white;
+      font-size: 18px;
+      cursor: pointer;
+      margin-right: 15px;
+    }
+    h1 {
+      flex-grow: 1;
+      margin: 0;
+      font-size: 26px;
+      text-align: center;
+    }
+    #searchInput {
+      width: 100%;
+      padding: 10px;
+      font-size: 16px;
+      margin: 10px 0 20px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #fff;
+      border: 3px solid #8b7d52;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 0 12px rgba(139, 125, 82, 0.2);
+    }
+    th, td {
+      padding: 12px 14px;
+      border-bottom: 1px solid #ddd;
+      text-align: left;
+    }
+    th {
+      background: #8b7d52;
+      color: white;
+    }
+    button {
+      padding: 6px 12px;
+      font-size: 14px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      margin-right: 6px;
+    }
+    .edit-btn { background-color: #f4b400; color: white; }
+    .delete-btn { background-color: #d9534f; color: white; }
+    .save-btn { background-color: #5cb85c; color: white; }
+    .cancel-btn { background-color: #aaa; color: white; }
+  </style>
+</head>
+<body>
+
+<header>
+  <button id="backBtn">← Back</button>
+  <h1>User Management</h1>
+</header>
+
+<input type="text" id="searchInput" placeholder="Search users by name..." />
+<div id="userList">Loading users...</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getDatabase, ref, get, update, remove } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+  import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyA_DJM539LWfHbcluPAFURKrFNrT2bEWkc",
+    authDomain: "classsync-67e21.firebaseapp.com",
+    databaseURL: "https://classsync-67e21-default-rtdb.firebaseio.com",
+    projectId: "classsync-67e21",
+    storageBucket: "classsync-67e21.appspot.com",
+    messagingSenderId: "262964804216",
+    appId: "1:262964804216:web:57ab546e75c4d111188b8d"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+  const auth = getAuth(app);
+  const userListDiv = document.getElementById("userList");
+
+  document.getElementById("backBtn").addEventListener("click", () => {
+    window.history.back();
+  });
+
+  const calculateAge = (birthdate) => {
+    const birth = new Date(birthdate);
+    const today = new Date();
+    let age = today.getFullYear() - birth.getFullYear();
+    const m = today.getMonth() - birth.getMonth();
+    if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--;
+    return age;
+  };
+
+  const renderUsers = (users) => {
+    const rows = Object.entries(users).map(([uid, user]) => {
+      const age = user.birthdate ? calculateAge(user.birthdate) : "—";
+      return `
+        <tr data-name="${user.name.toLowerCase()}">
+          <td><input type="text" value="${user.name}" data-uid="${uid}" data-field="name" /></td>
+          <td>${user.email}</td>
+          <td>
+            <select data-uid="${uid}" data-field="role">
+              <option value="student" ${user.role === "student" ? "selected" : ""}>Student</option>
+              <option value="teacher" ${user.role === "teacher" ? "selected" : ""}>Teacher</option>
+            </select>
+          </td>
+          <td><input type="date" value="${user.birthdate || ''}" data-uid="${uid}" data-field="birthdate" /></td>
+          <td><input type="text" maxlength="11" value="${user.contact || ''}" data-uid="${uid}" data-field="contact" /></td>
+          <td>${age}</td>
+          <td>
+            <button class="save-btn" onclick="saveUser('${uid}')">Save</button>
+            <button class="delete-btn" onclick="deleteUser('${uid}')">Delete</button>
+          </td>
+        </tr>
+      `;
+    }).join("");
+
+    userListDiv.innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th>Full Name</th><th>Email</th><th>Role</th><th>Birthdate</th><th>Contact</th><th>Age</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+    `;
+  };
+
+  window.saveUser = async (uid) => {
+    const inputs = document.querySelectorAll(`[data-uid="${uid}"]`);
+    const updates = {};
+    inputs.forEach(input => {
+      const field = input.getAttribute("data-field");
+      updates[field] = input.value;
+    });
+    await update(ref(db, "users/" + uid), updates);
+    alert("User updated!");
+    loadUsers(); // refresh
+  };
+
+  window.deleteUser = async (uid) => {
+    if (confirm("Are you sure you want to delete this user?")) {
+      await remove(ref(db, "users/" + uid));
+      alert("User deleted.");
+      loadUsers(); // refresh
+    }
+  };
+
+  const loadUsers = async () => {
+    const snapshot = await get(ref(db, "users"));
+    if (!snapshot.exists()) {
+      userListDiv.innerHTML = "<p>No users found.</p>";
+      return;
+    }
+    const users = snapshot.val();
+    renderUsers(users);
+
+    document.getElementById("searchInput").addEventListener("input", (e) => {
+      const term = e.target.value.toLowerCase();
+      document.querySelectorAll("tbody tr").forEach(row => {
+        row.style.display = row.dataset.name.includes(term) ? "" : "none";
+      });
+    });
+  };
+
+  onAuthStateChanged(auth, async (user) => {
+    if (!user) {
+      alert("Login required.");
+      window.location.href = "index.html";
+    } else {
+      const roleSnap = await get(ref(db, `users/${user.uid}/role`));
+      if (roleSnap.val() !== "teacher") {
+        alert("Only teachers can access this page.");
+        window.location.href = "view-notes.html";
+      } else {
+        loadUsers();
+      }
+    }
+  });
+</script>
+
+</body>
+</html>

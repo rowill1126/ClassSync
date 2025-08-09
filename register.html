@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <title>ClassSync – Register</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700&display=swap');
+    * { box-sizing: border-box; font-family: 'Merriweather', serif; }
+    body {
+      background: #f9f9f7; margin: 0; height: 100vh;
+      display: flex; justify-content: center; align-items: center; padding: 20px;
+    }
+    .register-container {
+      background: #fff; border: 3px solid #8b7d52; border-radius: 15px;
+      padding: 40px 35px; max-width: 400px; width: 100%;
+      box-shadow: 0 0 15px rgba(139, 125, 82, 0.3); text-align: center;
+    }
+    .logo { max-width: 260px; margin-bottom: 20px; }
+    h2 { font-size: 28px; color: #556b2f; margin-bottom: 25px; }
+    input, select {
+      width: 100%; padding: 12px; margin-bottom: 15px;
+      border: 1px solid #ccc; border-radius: 10px; font-size: 16px;
+    }
+    button {
+      width: 100%; padding: 12px; background: linear-gradient(90deg, #8b7d52, #556b2f);
+      color: #fff; border: none; border-radius: 10px; font-size: 16px;
+      font-weight: bold; cursor: pointer; transition: background 0.3s ease;
+    }
+    button:hover {
+      background: linear-gradient(90deg, #556b2f, #8b7d52);
+      box-shadow: 0 0 10px rgba(85, 107, 47, 0.5);
+    }
+    p { margin-top: 20px; font-size: 14px; color: #4a4a3c; }
+    a { color: #8b7d52; text-decoration: none; font-weight: bold; }
+    a:hover { color: #556b2f; text-decoration: underline; }
+  </style>
+</head>
+
+<body>
+  <div class="register-container">
+    <img src="ClassSync.png" alt="ClassSync Logo" class="logo" />
+    <h2>Sign Up</h2>
+    <form id="register-form">
+      <input type="text" id="name" placeholder="Full Name" required />
+      <input type="email" id="email" placeholder="Email" required />
+      <input type="password" id="password" placeholder="Password" required />
+      <select id="role">
+        <option value="student">Student</option>
+        <option value="teacher">Teacher</option>
+      </select>
+      <input type="date" id="birthdate" required />
+      <input type="text" id="contact" placeholder="+63" required maxlength="11" pattern="\d{11}" title="Please enter exactly 11 digits." />
+      <button type="submit">Register</button>
+    </form>
+    <p>Already have an account? <a href="index.html">Login here</a></p>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.3.0/firebase-app.js";
+    import { getAuth, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.3.0/firebase-auth.js";
+    import { getDatabase, ref, set } from "https://www.gstatic.com/firebasejs/10.3.0/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyA_DJM539LWfHbcluPAFURKrFNrT2bEWkc",
+      authDomain: "classsync-67e21.firebaseapp.com",
+      databaseURL: "https://classsync-67e21-default-rtdb.firebaseio.com",
+      projectId: "classsync-67e21",
+      storageBucket: "classsync-67e21.appspot.com",
+      messagingSenderId: "262964804216",
+      appId: "1:262964804216:web:57ab546e75c4d111188b8d"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getDatabase(app);
+
+    document.getElementById("register-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const name = document.getElementById("name").value;
+      const email = document.getElementById("email").value;
+      const password = document.getElementById("password").value;
+      const role = document.getElementById("role").value;
+      const birthdate = document.getElementById("birthdate").value;
+      const contact = document.getElementById("contact").value;
+
+      // Basic client-side validation for contact
+      if (!/^\d{11}$/.test(contact)) {
+        alert("Contact number must be exactly 11 digits.");
+        return;
+      }
+
+      try {
+        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+        const user = userCredential.user;
+
+        await set(ref(db, "users/" + user.uid), {
+          name,
+          email,
+          role,
+          birthdate,
+          contact
+        });
+
+        alert("Registration successful!");
+        window.location.href = "index.html";
+      } catch (error) {
+        alert(error.message);
+      }
+    });
+  </script>
+</body>
+
+</html>

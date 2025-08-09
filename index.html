@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>ClassSync – Login</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700&display=swap');
+
+    * {
+      box-sizing: border-box;
+      font-family: 'Merriweather', serif;
+    }
+
+    body {
+      background: #f9f9f7;
+      margin: 0;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .login-container {
+      background: #fff;
+      border: 3px solid #8b7d52;
+      border-radius: 15px;
+      padding: 40px 35px;
+      max-width: 400px;
+      width: 100%;
+      box-shadow: 0 0 15px rgba(139, 125, 82, 0.3);
+      text-align: center;
+    }
+
+    .logo {
+      max-width: 260px;
+      margin-bottom: 20px;
+    }
+
+    h2 {
+      font-size: 28px;
+      color: #556b2f;
+      margin-bottom: 25px;
+    }
+
+    input {
+      width: 100%;
+      padding: 12px;
+      margin-bottom: 15px;
+      border: 1px solid #ccc;
+      border-radius: 10px;
+      font-size: 16px;
+    }
+
+    button {
+      width: 100%;
+      padding: 12px;
+      background: linear-gradient(90deg, #8b7d52, #556b2f);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      margin-bottom: 10px;
+      transition: background 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    button:hover {
+      background: linear-gradient(90deg, #556b2f, #8b7d52);
+      box-shadow: 0 0 10px rgba(85, 107, 47, 0.5);
+    }
+
+    p {
+      margin-top: 20px;
+      font-size: 14px;
+      color: #4a4a3c;
+    }
+
+    a {
+      color: #8b7d52;
+      text-decoration: none;
+      font-weight: bold;
+    }
+
+    a:hover {
+      color: #556b2f;
+      text-decoration: underline;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="login-container">
+    <img src="ClassSync.png" alt="ClassSync Logo" class="logo">
+    <h2>Login</h2>
+    <form id="login-form">
+      <input type="email" id="email" placeholder="Email" required />
+      <input type="password" id="password" placeholder="Password" required />
+      <button type="submit">Login</button>
+    </form>
+
+    <p>Don't have an account? <a href="register.html">Register here</a></p>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.3.0/firebase-app.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword
+    } from "https://www.gstatic.com/firebasejs/10.3.0/firebase-auth.js";
+    import {
+      getDatabase,
+      ref,
+      get,
+      child
+    } from "https://www.gstatic.com/firebasejs/10.3.0/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyA_DJM539LWfHbcluPAFURKrFNrT2bEWkc",
+      authDomain: "classsync-67e21.firebaseapp.com",
+      databaseURL: "https://classsync-67e21-default-rtdb.firebaseio.com",
+      projectId: "classsync-67e21",
+      storageBucket: "classsync-67e21.appspot.com",
+      messagingSenderId: "262964804216",
+      appId: "1:262964804216:web:57ab546e75c4d111188b8d"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getDatabase(app);
+
+    document.getElementById("login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("email").value;
+      const password = document.getElementById("password").value;
+      try {
+        const userCredential = await signInWithEmailAndPassword(auth, email, password);
+        const user = userCredential.user;
+        const snapshot = await get(child(ref(db), "users/" + user.uid));
+        const role = snapshot.val().role;
+        window.location.href = role === "teacher" ? "teacher-dashboard.html" : "student-dashboard.html";
+      } catch (error) {
+        alert(error.message);
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <title>ClassSync – My Profile</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700&display=swap');
+
+    * {
+      box-sizing: border-box;
+      font-family: 'Merriweather', serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: #f9f9f7;
+      color: #3a4a30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      min-height: 100vh;
+      padding: 40px 20px;
+    }
+
+    #backBtn {
+      background: linear-gradient(90deg, #8b7d52, #556b2f);
+      border: none;
+      border-radius: 12px;
+      color: white;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 15px;
+      font-size: 14px;
+      padding: 8px 16px;
+      transition: background 0.3s ease;
+      align-self: flex-start;
+      width: fit-content;
+    }
+
+    #backBtn:hover {
+      background: linear-gradient(90deg, #556b2f, #8b7d52);
+      box-shadow: 0 0 10px rgba(85, 107, 47, 0.5);
+    }
+
+    .logo {
+      max-width: 120px;
+      margin-bottom: 20px;
+    }
+
+    .profile-container {
+      background: #fff;
+      border: 3px solid #8b7d52;
+      border-radius: 15px;
+      padding: 30px 35px;
+      max-width: 500px;
+      width: 100%;
+      box-shadow: 0 0 15px rgba(139, 125, 82, 0.3);
+    }
+
+    label {
+      font-weight: 700;
+      color: #3a4a30;
+    }
+
+    input[type="text"],
+    input[type="date"],
+    input[type="number"] {
+      width: 100%;
+      padding: 12px;
+      margin-top: 5px;
+      margin-bottom: 20px;
+      border-radius: 8px;
+      border: 2px solid #a7a064;
+      background: #f1f1e6;
+      font-size: 16px;
+      color: #3a4a30;
+    }
+
+    input:focus {
+      border-color: #556b2f;
+      background: #e8e9d4;
+      outline: none;
+    }
+
+    input[readonly] {
+      background-color: #e0e0d0;
+      cursor: not-allowed;
+    }
+
+    button {
+      width: 100%;
+      padding: 14px;
+      font-size: 16px;
+      font-weight: bold;
+      color: #fff;
+      background: linear-gradient(90deg, #8b7d52, #556b2f);
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.3s ease;
+      margin-top: 10px;
+    }
+
+    button:hover {
+      background: linear-gradient(90deg, #556b2f, #8b7d52);
+      box-shadow: 0 0 10px rgba(85, 107, 47, 0.5);
+    }
+
+    p {
+      font-size: 15px;
+      margin: 10px 0;
+      position: inherit;
+      
+    }
+
+    a {
+      color: #8b7d52;
+      text-decoration: none;
+      font-weight: 600;
+      transition: color 0.2s;
+    }
+
+    a:hover {
+      color: #556b2f;
+      text-decoration: underline;
+    }
+
+    #user-management-btn-container {
+      margin-top: 20px;
+    }
+
+    .info-row {
+      margin-bottom: 15px;
+    }
+
+    .info-row span {
+      font-weight: 600;
+      color: #555;
+    }
+  </style>
+</head>
+
+<body>
+  <button id="backBtn">← Back</button>
+
+  <div class="profile-container">
+    <p class="info-row"><strong>Email:</strong> <span id="user-email"></span></p>
+    <p class="info-row"><strong>Role:</strong> <span id="user-role"></span></p>
+
+    <form id="profile-form">
+      <label for="name">Full Name:</label>
+      <input type="text" id="name" required>
+
+      <label for="contact">Contact Number:</label>
+      <input type="text" id="contact" pattern="\d{11}" maxlength="11" required placeholder="e.g. 09123456789">
+
+      <label for="birthdate">Birthdate:</label>
+      <input type="date" id="birthdate" required>
+
+      <label for="age">Age:</label>
+      <input type="number" id="age" readonly>
+
+      <button type="submit">Update Profile</button>
+    </form>
+
+    <div id="user-management-btn-container"></div>
+
+    <p style="margin-top: 25px;"><a href="index.html" id="logout-btn">Log out</a></p>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.3.0/firebase-app.js";
+    import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.3.0/firebase-auth.js";
+    import { getDatabase, ref, get, update } from "https://www.gstatic.com/firebasejs/10.3.0/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyA_DJM539LWfHbcluPAFURKrFNrT2bEWkc",
+      authDomain: "classsync-67e21.firebaseapp.com",
+      databaseURL: "https://classsync-67e21-default-rtdb.firebaseio.com",
+      projectId: "classsync-67e21",
+      storageBucket: "classsync-67e21.appspot.com",
+      messagingSenderId: "262964804216",
+      appId: "1:262964804216:web:57ab546e75c4d111188b8d"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getDatabase(app);
+
+    const nameInput = document.getElementById("name");
+    const contactInput = document.getElementById("contact");
+    const birthdateInput = document.getElementById("birthdate");
+    const ageInput = document.getElementById("age");
+    const userEmail = document.getElementById("user-email");
+    const userRole = document.getElementById("user-role");
+    const userMgmtBtnContainer = document.getElementById("user-management-btn-container");
+
+    birthdateInput.addEventListener("change", () => {
+      const birth = new Date(birthdateInput.value);
+      const today = new Date();
+      let age = today.getFullYear() - birth.getFullYear();
+      const m = today.getMonth() - birth.getMonth();
+      if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--;
+      ageInput.value = age;
+    });
+
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        userEmail.textContent = user.email;
+
+        const userRef = ref(db, "users/" + user.uid);
+        const snapshot = await get(userRef);
+        if (snapshot.exists()) {
+          const data = snapshot.val();
+          nameInput.value = data.name || "";
+          userRole.textContent = data.role || "";
+          contactInput.value = data.contact || "";
+          birthdateInput.value = data.birthdate || "";
+
+          if (data.birthdate) {
+            const birth = new Date(data.birthdate);
+            const today = new Date();
+            let age = today.getFullYear() - birth.getFullYear();
+            const m = today.getMonth() - birth.getMonth();
+            if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--;
+            ageInput.value = age;
+          }
+
+          if (data.role === "teacher") {
+            userMgmtBtnContainer.innerHTML = `<button id="userManagementBtn">User Management</button>`;
+            document.getElementById("userManagementBtn").addEventListener("click", () => {
+              window.location.href = "user-management.html";
+            });
+          }
+        }
+      } else {
+        window.location.href = "index.html";
+      }
+    });
+
+    document.getElementById("profile-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const user = auth.currentUser;
+      if (!user) return;
+
+      const updates = {
+        name: nameInput.value,
+        contact: contactInput.value,
+        birthdate: birthdateInput.value
+      };
+
+      await update(ref(db, "users/" + user.uid), updates);
+      alert("Profile updated successfully!");
+    });
+
+    document.getElementById("logout-btn").addEventListener("click", (e) => {
+      e.preventDefault();
+      signOut(auth).then(() => window.location.href = "index.html");
+    });
+
+    document.getElementById("backBtn").addEventListener("click", () => {
+      history.back();
+    });
+  </script>
+</body>
+
+</html>

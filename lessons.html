@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <title>Lessons</title>
+
+  <!-- Fonts & Icons -->
+  <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
+
+  <style>
+    body {
+      font-family: 'Merriweather', serif;
+      background: #f9f9f7;
+      margin: 30px auto;
+      padding: 0 15px;
+      max-width: 700px;
+      color: #4a4a3c;
+      min-height: 100vh;
+      box-sizing: border-box;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background-color: #556b2f;
+      color: white;
+      padding: 16px 24px;
+      border-radius: 12px;
+      margin-top: 20px;
+    }
+
+    #backBtn {
+      background: linear-gradient(90deg, #8b7d52, #556b2f);
+      border: none;
+      border-radius: 12px;
+      color: white;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 15px;
+      font-size: 14px;
+      padding: 8px 16px;
+      transition: background 0.3s ease;
+      align-self: flex-start;
+    }
+
+    #backBtn:hover {
+      background: linear-gradient(90deg, #556b2f, #8b7d52);
+      box-shadow: 0 0 10px rgba(85, 107, 47, 0.5);
+    }
+
+    #backBtn i {
+      width: 16px;
+      height: 16px;
+    }
+
+    h1 {
+      font-weight: 700;
+      font-size: 28px;
+      margin: 0;
+      color: #ffffff;
+    }
+
+    #addLessonContainer {
+      margin: 20px auto 40px;
+      max-width: 600px;
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+    }
+
+    #newLessonInput {
+      flex: 1;
+      padding: 12px;
+      font-size: 16px;
+      border-radius: 12px;
+      border: 1.8px solid #ccc;
+      font-family: 'Merriweather', serif;
+      transition: border-color 0.3s ease;
+    }
+
+    #newLessonInput:focus {
+      outline: none;
+      border-color: #8b7d52;
+      box-shadow: 0 0 6px rgba(139, 125, 82, 0.5);
+    }
+
+    #addLessonBtn {
+      background: linear-gradient(90deg, #8b7d52, #556b2f);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 24px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.3s ease, box-shadow 0.3s ease;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    #addLessonBtn:hover {
+      background: linear-gradient(90deg, #556b2f, #8b7d52);
+      box-shadow: 0 0 10px rgba(85, 107, 47, 0.5);
+    }
+
+    #addLessonBtn i {
+      width: 18px;
+      height: 18px;
+    }
+
+    #lessonsList {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      justify-content: center;
+      min-height: 100px;
+    }
+
+    .lesson-card {
+      background: white;
+      padding: 22px 18px;
+      border-radius: 15px;
+      box-shadow: 0 0 15px rgba(139, 125, 82, 0.2);
+      cursor: pointer;
+      flex: 1 1 180px;
+      max-width: 230px;
+      text-align: left;
+      position: relative;
+      font-size: 16px;
+      color: #4a4a3c;
+      transition: transform 0.2s ease, background-color 0.3s ease, opacity 0.4s ease;
+      opacity: 0;
+      animation: fadeInUp 0.4s forwards;
+    }
+
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(15px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .lesson-card:hover {
+      background-color: #f0f4e6;
+      transform: scale(1.04);
+      box-shadow: 0 0 20px rgba(85, 107, 47, 0.3);
+    }
+
+    .lesson-card>div:first-child {
+      font-weight: 700;
+      margin-bottom: 10px;
+      font-size: 18px;
+      color: #556b2f;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .lesson-card>div:first-child i {
+      width: 18px;
+      height: 18px;
+    }
+
+    .lesson-card>div:nth-child(2) {
+      font-size: 14px;
+      color: #7a7a52;
+    }
+
+    .renameBtn {
+      position: absolute;
+      bottom: 12px;
+      right: 12px;
+      font-size: 13px;
+      padding: 6px 12px;
+      background: linear-gradient(90deg, #d97706, #b45309);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      font-weight: 700;
+      transition: background 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .renameBtn:hover {
+      background: linear-gradient(90deg, #b45309, #d97706);
+      box-shadow: 0 0 8px rgba(212, 132, 21, 0.6);
+    }
+
+    .renameInput {
+      width: 100%;
+      padding: 10px;
+      margin-bottom: 12px;
+      font-size: 16px;
+      border: 1.8px solid #ccc;
+      border-radius: 12px;
+      font-family: 'Merriweather', serif;
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <button id="backBtn"><i data-lucide="arrow-left"></i> Back</button>
+    <h1 id="subjectTitle"></h1>
+  </header>
+
+  <div id="addLessonContainer">
+    <input type="text" id="newLessonInput" placeholder="Enter new lesson" />
+    <button id="addLessonBtn"><i data-lucide="plus-circle"></i> Add Lesson</button>
+  </div>
+
+  <div id="lessonsList">Loading lessons...</div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getDatabase, ref, get, set, update, push } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+    import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyA_DJM539LWfHbcluPAFURKrFNrT2bEWkc",
+      authDomain: "classsync-67e21.firebaseapp.com",
+      databaseURL: "https://classsync-67e21-default-rtdb.firebaseio.com",
+      projectId: "classsync-67e21",
+      storageBucket: "classsync-67e21.appspot.com",
+      messagingSenderId: "262964804216",
+      appId: "1:262964804216:web:57ab546e75c4d111188b8d",
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase();
+    const auth = getAuth();
+
+    const subjectTitle = document.getElementById("subjectTitle");
+    const lessonsList = document.getElementById("lessonsList");
+    const backBtn = document.getElementById("backBtn");
+    const addLessonContainer = document.getElementById("addLessonContainer");
+    const newLessonInput = document.getElementById("newLessonInput");
+    const addLessonBtn = document.getElementById("addLessonBtn");
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const subject = urlParams.get("subject");
+    let isTeacher = false;
+
+    if (!subject) {
+      Toastify({ text: "No subject specified in URL.", style: { background: "red" } }).showToast();
+      window.location.href = "subjects.html";
+    }
+
+    subjectTitle.textContent = subject;
+    backBtn.onclick = () => window.location.href = "subjects.html";
+
+    onAuthStateChanged(auth, async user => {
+      if (!user) {
+        Toastify({ text: "Please log in first.", style: { background: "red" } }).showToast();
+        window.location.href = "index.html";
+        return;
+      }
+
+      const userRef = ref(db, "users/" + user.uid);
+      const userSnap = await get(userRef);
+      if (userSnap.exists()) {
+        isTeacher = userSnap.val().role === "teacher";
+        addLessonContainer.style.display = isTeacher ? "flex" : "none";
+      }
+
+      await loadLessons(subject);
+    });
+
+    async function loadLessons(subject) {
+      try {
+        const notesRef = ref(db, "notes");
+        const snapshot = await get(notesRef);
+
+        if (!snapshot.exists()) {
+          lessonsList.textContent = "No lessons found.";
+          return;
+        }
+
+        const notes = snapshot.val();
+        const lessonMap = {};
+
+        for (const id in notes) {
+          const note = notes[id];
+          if (note.subject === subject && note.lesson) {
+            lessonMap[note.lesson] = lessonMap[note.lesson] || [];
+            lessonMap[note.lesson].push({ id, ...note });
+          }
+        }
+
+        const lessonNames = Object.keys(lessonMap);
+        if (lessonNames.length === 0) {
+          lessonsList.textContent = "No lessons found for this subject.";
+          return;
+        }
+
+        lessonsList.innerHTML = "";
+        lessonNames.forEach(lesson => {
+          const card = document.createElement("div");
+          card.className = "lesson-card";
+
+          const title = document.createElement("div");
+          title.innerHTML = `<i data-lucide="book-open"></i> ${lesson}`;
+          card.appendChild(title);
+
+          const noteCount = document.createElement("div");
+          noteCount.textContent = `Notes: ${lessonMap[lesson].length}`;
+          card.appendChild(noteCount);
+
+          card.onclick = () => {
+            if (!card.querySelector(".renameInput")) {
+              window.location.href = `view-notes.html?subject=${encodeURIComponent(subject)}&lesson=${encodeURIComponent(lesson)}`;
+            }
+          };
+
+          if (isTeacher) {
+            const renameBtn = document.createElement("button");
+            renameBtn.textContent = "Rename";
+            renameBtn.className = "renameBtn";
+
+            renameBtn.onclick = async (e) => {
+              e.stopPropagation();
+              if (card.querySelector(".renameInput")) return;
+
+              const input = document.createElement("input");
+              input.className = "renameInput";
+              input.value = lesson;
+              card.insertBefore(input, title);
+              card.removeChild(title);
+              renameBtn.textContent = "Save";
+              input.focus();
+
+              renameBtn.onclick = async (ev) => {
+                ev.stopPropagation();
+                const newLessonName = input.value.trim();
+                if (!newLessonName) return Toastify({ text: "Lesson name cannot be empty.", style: { background: "red" } }).showToast();
+                if (newLessonName === lesson) {
+                  cancelRename();
+                  return;
+                }
+
+                if (lessonMap[newLessonName]) {
+                  Toastify({ text: "Lesson with this name already exists.", style: { background: "orange" } }).showToast();
+                  return;
+                }
+
+                for (const note of lessonMap[lesson]) {
+                  await update(ref(db, `notes/${note.id}`), { lesson: newLessonName });
+                }
+
+                Toastify({ text: "Lesson renamed successfully!", style: { background: "green" } }).showToast();
+                loadLessons(subject);
+              };
+
+              function cancelRename() {
+                card.insertBefore(title, input);
+                card.removeChild(input);
+                renameBtn.textContent = "Rename";
+              }
+            };
+
+            card.appendChild(renameBtn);
+          }
+
+          lessonsList.appendChild(card);
+        });
+
+        lucide.createIcons();
+      } catch (err) {
+        lessonsList.textContent = "Failed to load lessons.";
+        console.error(err);
+        Toastify({ text: "Failed to load lessons.", style: { background: "red" } }).showToast();
+      }
+    }
+
+    addLessonBtn.onclick = async () => {
+      const newLesson = newLessonInput.value.trim();
+      if (!newLesson) return Toastify({ text: "Please enter a lesson name.", style: { background: "orange" } }).showToast();
+
+      try {
+        const notesRef = ref(db, "notes");
+        const snapshot = await get(notesRef);
+        const notes = snapshot.exists() ? snapshot.val() : {};
+
+        for (const id in notes) {
+          if (notes[id].subject === subject && notes[id].lesson === newLesson) {
+            return Toastify({ text: "Lesson already exists.", style: { background: "orange" } }).showToast();
+          }
+        }
+
+        const newNoteRef = push(notesRef);
+        await set(newNoteRef, {
+          subject,
+          lesson: newLesson,
+          title: "Lesson placeholder",
+          link: "",
+          uploadedBy: auth.currentUser.uid,
+          timestamp: Date.now()
+        });
+
+        newLessonInput.value = "";
+        Toastify({ text: "Lesson added successfully!", style: { background: "green" } }).showToast();
+        await loadLessons(subject);
+      } catch (err) {
+        Toastify({ text: "Failed to add lesson.", style: { background: "red" } }).showToast();
+        console.error(err);
+      }
+    };
+  </script>
+</body>
+
+</html>

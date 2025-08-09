@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>ClassSync – Add Note</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700&display=swap');
+    * {
+      box-sizing: border-box;
+      font-family: 'Merriweather', serif;
+    }
+    body {
+      margin: 0;
+      padding: 40px 20px;
+      background: #f9f9f7;
+      color: #3a4a30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+    #backBtn {
+      background: linear-gradient(90deg, #8b7d52, #556b2f);
+      border: none;
+      border-radius: 12px;
+      color: white;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 20px;
+      font-size: 14px;
+      padding: 8px 16px;
+      align-self: flex-start;
+    }
+    #backBtn:hover {
+      background: linear-gradient(90deg, #556b2f, #8b7d52);
+      box-shadow: 0 0 10px rgba(85, 107, 47, 0.5);
+    }
+    h2 {
+      font-size: 28px;
+      color: #556b2f;
+      margin-bottom: 25px;
+    }
+    form {
+      background: #fff;
+      border: 3px solid #8b7d52;
+      border-radius: 15px;
+      padding: 30px 35px;
+      max-width: 500px;
+      width: 100%;
+      box-shadow: 0 0 15px rgba(139, 125, 82, 0.3);
+    }
+    label {
+      font-weight: 700;
+      color: #3a4a30;
+    }
+    input[type="text"],
+    input[type="url"],
+    select {
+      width: 100%;
+      padding: 12px;
+      margin-top: 6px;
+      margin-bottom: 18px;
+      border: 2px solid #a7a064;
+      border-radius: 8px;
+      background: #f1f1e6;
+      font-size: 15px;
+      color: #3a4a30;
+    }
+    input:focus,
+    select:focus {
+      border-color: #556b2f;
+      background: #e8e9d4;
+      outline: none;
+    }
+    button[type="submit"] {
+      width: 100%;
+      padding: 14px;
+      font-size: 16px;
+      font-weight: bold;
+      color: #fff;
+      background: linear-gradient(90deg, #8b7d52, #556b2f);
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.3s ease;
+      margin-top: 10px;
+    }
+    button[type="submit"]:hover {
+      background: linear-gradient(90deg, #556b2f, #8b7d52);
+      box-shadow: 0 0 10px rgba(85, 107, 47, 0.5);
+    }
+  </style>
+</head>
+<body>
+  <button id="backBtn">← Back</button>
+  <h2 id="formTitle">Add a New Note</h2>
+
+  <form id="add-note-form">
+    <label for="title">Title:</label>
+    <input type="text" id="title" placeholder="Note title" required>
+
+    <label for="link">Note Link (URL):</label>
+    <input type="url" id="link" placeholder="https://example.com/..." required>
+
+    <label for="subject">Subject:</label>
+    <input type="text" id="subject" placeholder="Type or select subject" list="subjectList" required>
+    <datalist id="subjectList"></datalist>
+
+    <label for="lesson">Lesson:</label>
+    <input type="text" id="lesson" placeholder="Type or select lesson" list="lessonList" required>
+    <datalist id="lessonList"></datalist>
+
+    <label for="tags">Tags:</label>
+    <input type="text" id="tags" placeholder="e.g., exam, homework, urgent" list="tagsList">
+    <datalist id="tagsList"></datalist>
+
+    <button type="submit" id="submitBtn">Submit Note</button>
+  </form>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    import { getDatabase, ref, push, get, update, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyA_DJM539LWfHbcluPAFURKrFNrT2bEWkc",
+      authDomain: "classsync-67e21.firebaseapp.com",
+      databaseURL: "https://classsync-67e21-default-rtdb.firebaseio.com",
+      projectId: "classsync-67e21",
+      storageBucket: "classsync-67e21.appspot.com",
+      messagingSenderId: "262964804216",
+      appId: "1:262964804216:web:57ab546e75c4d111188b8d"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getDatabase(app);
+
+    const form = document.getElementById("add-note-form");
+    const subjectInput = document.getElementById("subject");
+    const subjectList = document.getElementById("subjectList");
+    const lessonInput = document.getElementById("lesson");
+    const lessonList = document.getElementById("lessonList");
+    const tagsInput = document.getElementById("tags");
+    const titleInput = document.getElementById("title");
+    const linkInput = document.getElementById("link");
+    const formTitle = document.getElementById("formTitle");
+    const submitBtn = document.getElementById("submitBtn");
+
+    let editNoteId = null;
+    let currentUser = null;
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        alert("You must be logged in to add notes.");
+        window.location.href = "index.html";
+        return;
+      }
+
+      currentUser = user;
+
+      try {
+        const subjectsSnap = await get(ref(db, "subjects"));
+        const subjects = subjectsSnap.exists() ? subjectsSnap.val() : {};
+        subjectList.innerHTML = "";
+        Object.values(subjects).forEach(subjectName => {
+          const option = document.createElement("option");
+          option.value = subjectName;
+          subjectList.appendChild(option);
+        });
+      } catch (err) {
+        alert("Failed to load subjects: " + err.message);
+      }
+
+      try {
+        const notesSnap = await get(ref(db, "notes"));
+        if (notesSnap.exists()) {
+          const allTags = new Set();
+          const allLessons = new Set();
+
+          Object.values(notesSnap.val()).forEach(note => {
+            (note.tags || []).forEach(tag => allTags.add(tag.toLowerCase()));
+            if (note.lesson) allLessons.add(note.lesson);
+          });
+
+          const tagDatalist = document.getElementById("tagsList");
+          const lessonDatalist = document.getElementById("lessonList");
+
+          tagDatalist.innerHTML = "";
+          [...allTags].sort().forEach(tag => {
+            const option = document.createElement("option");
+            option.value = tag;
+            tagDatalist.appendChild(option);
+          });
+
+          lessonDatalist.innerHTML = "";
+          [...allLessons].sort().forEach(lesson => {
+            const option = document.createElement("option");
+            option.value = lesson;
+            lessonDatalist.appendChild(option);
+          });
+        }
+      } catch (err) {
+        console.warn("Could not load tags or lessons:", err);
+      }
+
+      // Check if editing an existing note
+      const editDataStr = localStorage.getItem("editNoteData");
+      editNoteId = localStorage.getItem("editNoteId");
+
+      if (editDataStr && editNoteId) {
+        const noteData = JSON.parse(editDataStr);
+        formTitle.textContent = "Edit Note";
+        submitBtn.textContent = "Update Note";
+
+        titleInput.value = noteData.title || "";
+        linkInput.value = noteData.link || "";
+        subjectInput.value = noteData.subject || "";
+        subjectInput.disabled = true;
+        lessonInput.value = noteData.lesson || "";
+        lessonInput.disabled = true;
+        tagsInput.value = (noteData.tags || []).join(", ");
+      } else {
+        // Handle prefill for new note
+        const prefillSubject = localStorage.getItem("prefillSubject");
+        const prefillLesson = localStorage.getItem("prefillLesson");
+
+        if (prefillSubject && prefillLesson) {
+          subjectInput.value = prefillSubject;
+          subjectInput.disabled = true;
+          lessonInput.value = prefillLesson;
+          lessonInput.disabled = true;
+
+          localStorage.removeItem("prefillSubject");
+          localStorage.removeItem("prefillLesson");
+        }
+      }
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+
+        const title = titleInput.value.trim();
+        const link = linkInput.value.trim();
+        const subject = subjectInput.value.trim();
+        const lesson = lessonInput.value.trim();
+        const tags = tagsInput.value.split(",").map(t => t.trim()).filter(t => t);
+
+        if (!title || !link || !subject || !lesson) {
+          alert("Please fill out all required fields.");
+          return;
+        }
+
+        try {
+          if (editNoteId) {
+            await update(ref(db, `notes/${editNoteId}`), {
+              userId: currentUser.uid,
+              title, link, subject, lesson, tags,
+              timestamp: serverTimestamp()
+            });
+            alert("Note updated!");
+            localStorage.removeItem("editNoteData");
+            localStorage.removeItem("editNoteId");
+          } else {
+            await push(ref(db, "notes"), {
+              userId: currentUser.uid,
+              title, link, subject, lesson, tags,
+              timestamp: serverTimestamp()
+            });
+            alert("Note added!");
+          }
+          window.location.href = "view-notes.html";
+        } catch (err) {
+          alert("Error: " + err.message);
+        }
+      });
+    });
+
+    document.getElementById("backBtn").addEventListener("click", () => {
+      history.back();
+    });
+  </script>
+</body>
+</html>

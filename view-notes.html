@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>View Notes</title>
+  <style>
+    body {
+      font-family: 'Merriweather', serif;
+      background: #f9f9f7;
+      margin: 30px auto;
+      padding: 0 15px;
+      color: #4a4a3c;
+      max-width: 900px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background-color: #556b2f;
+      color: white;
+      padding: 16px 24px;
+      border-radius: 12px;
+      margin-top: 20px;
+    }
+    header h1 {
+      margin: 0 auto;
+      font-size: 1.5rem;
+      font-weight: 600;
+    }
+    #backBtn {
+      background: none;
+      border: none;
+      color: white;
+      font-size: 1.2rem;
+      cursor: pointer;
+    }
+    #addNoteBtn {
+      background-color: white;
+      color: #8b7d52;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: background-color 0.2s ease;
+    }
+    #addNoteBtn:hover {
+      background-color: #ebefff;
+    }
+    #controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin: 20px 0;
+      align-items: center;
+    }
+    select, input[type="text"] {
+      padding: 8px 12px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-size: 14px;
+      min-width: 150px;
+    }
+    #notesList > div {
+      background: white;
+      padding: 18px 22px;
+      margin-bottom: 16px;
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    }
+    h3 {
+      margin-top: 0;
+      font-size: 18px;
+      color: #1f2937;
+    }
+    .tag {
+      display: inline-block;
+      background: #dbeafe;
+      color: #556b2f;
+      border-radius: 4px;
+      padding: 2px 8px;
+      font-size: 12px;
+      margin: 2px 4px 0 0;
+    }
+    .note-actions {
+      margin-top: 10px;
+    }
+    .note-actions button {
+      margin-right: 8px;
+      padding: 6px 12px;
+      font-size: 14px;
+      cursor: pointer;
+      border-radius: 4px;
+      border: 1px solid #8b7d52;
+      background-color: white;
+      color: #8b7d52;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    .note-actions button:hover {
+      background-color: #8b7d52;
+      color: white;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <button id="backBtn">← Back</button>
+  <h1>Shared Notes</h1>
+  <button id="addNoteBtn">+ Add Note</button>
+</header>
+
+<div id="controls">
+  <select id="tagFilter">
+    <option value="all">All Tags</option>
+    <option value="no-tags">No Tags</option>
+  </select>
+
+  <input type="text" id="freeTagFilter" placeholder="Filter by keyword tag..." list="freeTagsList" autocomplete="off" />
+  <datalist id="freeTagsList"></datalist>
+
+  <select id="sortOrder">
+    <option value="latest">Sort: Latest</option>
+    <option value="oldest">Sort: Oldest</option>
+  </select>
+</div>
+
+<div id="notesList">Loading notes...</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getDatabase, ref, get, remove } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+  import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyA_DJM539LWfHbcluPAFURKrFNrT2bEWkc",
+    authDomain: "classsync-67e21.firebaseapp.com",
+    databaseURL: "https://classsync-67e21-default-rtdb.firebaseio.com",
+    projectId: "classsync-67e21",
+    storageBucket: "classsync-67e21.appspot.com",
+    messagingSenderId: "262964804216",
+    appId: "1:262964804216:web:57ab546e75c4d111188b8d"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase();
+  const auth = getAuth();
+
+  const notesList = document.getElementById("notesList");
+  const backBtn = document.getElementById("backBtn");
+  const addNoteBtn = document.getElementById("addNoteBtn");
+  const tagFilter = document.getElementById("tagFilter");
+  const freeTagFilter = document.getElementById("freeTagFilter");
+  const freeTagsList = document.getElementById("freeTagsList");
+  const sortOrder = document.getElementById("sortOrder");
+
+  const urlParams = new URLSearchParams(window.location.search);
+  const filterSubject = urlParams.get("subject") || "all";
+  const filterLesson = urlParams.get("lesson") || "all";
+
+  backBtn.addEventListener("click", () => {
+    if (filterSubject && filterSubject !== "all") {
+      window.location.href = `lessons.html?subject=${encodeURIComponent(filterSubject)}`;
+    } else {
+      window.location.href = "subjects.html";
+    }
+  });
+
+  addNoteBtn.addEventListener("click", () => {
+    let url = "add-note.html";
+    const params = new URLSearchParams();
+    if (filterSubject && filterSubject !== "all") params.set("subject", filterSubject);
+    if (filterLesson && filterLesson !== "all") params.set("lesson", filterLesson);
+    if ([...params].length > 0) url += "?" + params.toString();
+    window.location.href = url;
+  });
+
+  let currentUser = null;
+  let currentRole = "student";
+  let allNotesArray = [];
+
+  onAuthStateChanged(auth, async (user) => {
+    if (!user) {
+      alert("You must be logged in to view notes.");
+      window.location.href = "index.html";
+      return;
+    }
+
+    currentUser = user;
+
+    try {
+      const roleSnap = await get(ref(db, `users/${user.uid}/role`));
+      currentRole = roleSnap.exists() ? roleSnap.val() : "student";
+    } catch (err) {
+      console.error("Failed to get role:", err.message);
+    }
+
+    try {
+      const notesSnap = await get(ref(db, "notes"));
+      if (!notesSnap.exists()) {
+        notesList.textContent = "No notes found.";
+        return;
+      }
+
+      const notes = Object.entries(notesSnap.val());
+      allNotesArray = notes.map(([id, note]) => ({ id, ...note }));
+
+      populateTagFilter(allNotesArray);
+      populateFreeTagsList(allNotesArray);
+
+      applyFiltersAndDisplay();
+    } catch (err) {
+      console.error("Error loading notes:", err.message);
+      notesList.textContent = "Failed to load notes.";
+    }
+  });
+
+  function toTitleCase(str) {
+    return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
+  }
+
+  function populateTagFilter(notes) {
+    const tagSet = new Set();
+    notes.forEach(note => {
+      (note.tags || []).forEach(tag => tagSet.add(tag.toLowerCase()));
+    });
+
+    tagFilter.innerHTML = `
+      <option value="all">All Tags</option>
+      <option value="no-tags">No Tags</option>
+    `;
+    [...tagSet].sort().forEach(tag => {
+      const option = document.createElement("option");
+      option.value = tag;
+      option.textContent = toTitleCase(tag);
+      tagFilter.appendChild(option);
+    });
+  }
+
+  function populateFreeTagsList(notes) {
+    const freeTagSet = new Set();
+    notes.forEach(note => {
+      (note.tags || []).forEach(tag => freeTagSet.add(tag.toLowerCase()));
+    });
+
+    freeTagsList.innerHTML = "";
+    [...freeTagSet].sort().forEach(tag => {
+      const option = document.createElement("option");
+      option.value = tag;
+      freeTagsList.appendChild(option);
+    });
+  }
+
+  function applyFiltersAndDisplay() {
+    let filtered = allNotesArray.filter(note => {
+      if (filterSubject !== "all" && note.subject !== filterSubject) return false;
+      if (filterLesson !== "all" && note.lesson !== filterLesson) return false;
+
+      if (tagFilter.value === "no-tags") {
+        if (note.tags && note.tags.length > 0) return false;
+      } else if (tagFilter.value !== "all") {
+        const selected = tagFilter.value.toLowerCase();
+        if (!(note.tags || []).some(tag => tag.toLowerCase() === selected)) return false;
+      }
+
+      const freeTagVal = freeTagFilter.value.trim().toLowerCase();
+      if (freeTagVal !== "" && !(note.tags || []).some(t => t.toLowerCase().includes(freeTagVal))) return false;
+
+      return true;
+    });
+
+    filtered.sort((a, b) => {
+      const timeA = a.timestamp || 0;
+      const timeB = b.timestamp || 0;
+      return sortOrder.value === "latest" ? timeB - timeA : timeA - timeB;
+    });
+
+    displayNotes(filtered);
+  }
+
+  tagFilter.addEventListener("change", applyFiltersAndDisplay);
+  freeTagFilter.addEventListener("input", applyFiltersAndDisplay);
+  sortOrder.addEventListener("change", applyFiltersAndDisplay);
+
+  async function displayNotes(notes) {
+    notesList.innerHTML = "";
+
+    if (notes.length === 0) {
+      notesList.textContent = "No notes match the selected filters.";
+      return;
+    }
+
+    // Get uploader names by their userId
+    const uploaderIds = [...new Set(notes.map(note => note.userId))];
+    const uploaderNames = {};
+    await Promise.all(
+      uploaderIds.map(async (uid) => {
+        try {
+          const snap = await get(ref(db, `users/${uid}/name`));
+          uploaderNames[uid] = snap.exists() ? snap.val() : "Unknown";
+        } catch {
+          uploaderNames[uid] = "Unknown";
+        }
+      })
+    );
+
+    notes.forEach(note => {
+      const noteDiv = document.createElement("div");
+
+      noteDiv.innerHTML = `
+        <h3>${note.title}</h3>
+        <p><strong>Subject:</strong> ${note.subject}</p>
+        <p><strong>Lesson:</strong> ${note.lesson}</p>
+        <p><strong>Tags:</strong> ${(note.tags || []).map(tag => `<span class="tag">${toTitleCase(tag)}</span>`).join(" ")}</p>
+        <p><strong>Uploaded by:</strong> ${uploaderNames[note.userId]}</p>
+        <p><a href="${note.link}" target="_blank" rel="noopener">View Note</a></p>
+      `;
+
+      const actions = document.createElement("div");
+      actions.className = "note-actions";
+
+      if (note.userId === currentUser.uid || currentRole === "teacher") {
+        const editBtn = document.createElement("button");
+        editBtn.textContent = "Edit";
+        editBtn.onclick = () => {
+          localStorage.setItem("editNoteId", note.id);
+          localStorage.setItem("editNoteData", JSON.stringify(note));
+          window.location.href = "add-note.html";
+        };
+
+        const deleteBtn = document.createElement("button");
+        deleteBtn.textContent = "Delete";
+        deleteBtn.onclick = () => {
+          if (confirm("Delete this note?")) {
+            remove(ref(db, `notes/${note.id}`))
+              .then(() => window.location.reload())
+              .catch(err => alert("Delete failed: " + err.message));
+          }
+        };
+
+        actions.appendChild(editBtn);
+        actions.appendChild(deleteBtn);
+      }
+
+      noteDiv.appendChild(actions);
+      notesList.appendChild(noteDiv);
+    });
+  }
+</script>
+</body>
+</html>
